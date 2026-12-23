@@ -2,3 +2,7 @@
 	path = examinators/kitsune/Kitsune
 	url = https://github.com/qingtian805/Kitsune-py.git
 	branch = numpy2.0
+[submodule "models/kitsune/Kitsune"]
+	path = models/kitsune/Kitsune
+	url = https://github.com/qingtian805/Kitsune-py.git
+	branch = numpy2.0
