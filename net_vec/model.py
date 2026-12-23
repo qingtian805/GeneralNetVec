@@ -1,6 +1,6 @@
 import numpy as np
 
-class Model():
+class Model:
     """
     ## 模型管理基类
 
