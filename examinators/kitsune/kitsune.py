@@ -124,6 +124,7 @@ class KitsuneExam(Examinator):
         self.KitNET.n_trained = self.n_trained
 
         rmse_list = []
+        # run_model
         while True:
             rmse = self._run_model()
             if rmse == -1:
@@ -143,7 +144,7 @@ class FEOL(FE):
         self.curPacketIndx = 0
 
     def __init__(self, pkt_list = None):
-        self.nstat = netStat(np.nan, 16777216, 131072)
+        self.nstat = netStat(np.nan, 4294967296, 131072) # 2^32 65536*2
         self.parse_type = "scapy"
 
         if pkt_list is not None:
