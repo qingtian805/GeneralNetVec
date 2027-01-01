@@ -10,19 +10,20 @@ class Model:
 
     整体的流程表示如下：
     ```
-    Unit --+                         mimic_set --+
-           |                                     |
-    Pcap --+--> scapy.PacketList --> Extractor --+--> calculate distance --> Result(Eval)
+    Unit --+
+           |
+    Pcap --+--> scapy.PacketList --> Extractor --> Model --> RMSE --> Result(Exam)
                                          |
-                                         +--> Model --> RMSE --> Result(Exam)
+                             mimic_set --+--> calculate distance --> Result(Eval)
     ```
     发现，两种流程都需要维护一个模型，只是使用的部分有所不同。
     因此，设计一个模型管理类管理模型，包含其提取器与模型的全生命周期，将这部分需求抽象出来：
 
-    1. 管理一个评估器/测评器模型的全生命周期
-    2. 提供提取器结果接口，完成评估过程
-    3. 提供模型结果接口，完成测评过程
-
+    管理一个评估器/测评器模型的全生命周期:
+    * 训练模型：训练提取器（如果需要）与模型
+    * 保存模型：将训练的模型存放到文件中
+    * 加载模型：从文件中读取模型
+    * 获取提取器与模型：返回一个指向提取器与模型的指针，不负责具体操作
     """
     def load_model(self, model_save_path: str):
         """
@@ -46,14 +47,18 @@ class Model:
         """
         pass
 
-    def get_feature(self) -> tuple[list | np.ndarray, list | np.ndarray]:
+    def get_extractor(self):
         """
-        返回提取器的结果
+        获取提取器实例
+
+        :return: 返回一个提取器指针，类型根据具体模型不同
         """
         pass
 
-    def run_model(self) -> float:
+    def get_model(self):
         """
-        返回模型 RMSE 值
+        获取模型实例
+
+        :return: 返回一个模型指针，类型根据具体模型不同
         """
         pass
