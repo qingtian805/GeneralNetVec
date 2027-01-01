@@ -1,7 +1,3 @@
-__all__ = [
-    "EPSILON", "header_len"
-]
-
 from scapy.packet import Packet, Raw
 
 EPSILON = 2.2204e-16

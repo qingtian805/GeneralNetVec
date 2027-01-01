@@ -7,19 +7,20 @@
 3. 评估器类：评估器类是用于评价一条向量有效性的函数，封装一个特征提取器作为算法的有效性参考
 """
 
-from .utils import *
+from .utils import EPSILON, header_len
 from .config import cfg
 from .vector import Unit
 from .algorithm import NetAlg
 from .evaluator import Evaluator
 from .examinator import Examinator, OLExaminator
 from .logger import log
+from .model import Model
 
-__all__ = ["cfg",
+__all__ = ["EPSILON", "header_len",
+            "cfg",
            "Unit",
            "NetAlg",
            "Evaluator",
            "Examinator", "OLExaminator",
-           "log",]
-
-__all__ += utils.__all__
+           "log",
+           "Model"]
