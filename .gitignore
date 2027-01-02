@@ -1,0 +1,23 @@
+# vscode and python file
+.vscode
+__pycache__
+.venv
+# Cython compile cache
+build
+*.c
+*.so
+# referances
+datasets
+TrafficManipulator
+# exp data
+*.pcap
+*.pcapng
+*.tsv
+*.ods
+*.pkl
+*.bak
+pcaps
+exp_file
+test[0-9]*
+# plan
+TODO.md
