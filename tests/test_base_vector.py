@@ -2,15 +2,17 @@ import os, sys
 sys.path.append(f"{os.path.abspath(".")}")
 
 from scapy.all import *
-from net_vec import Unit, NetAlg, cfg
+import net_vec as nv
 
-with open("test/test.pcap", "rb") as f:
+print(nv.__all__)
+
+with open("tests/test.pcap", "rb") as f:
     pkt_list = rdpcap(f)
 
-alg = NetAlg()
-cfg.set_pkt_list(pkt_list, pkt_list[0].time)
+alg = nv.NetAlg()
+nv.cfg.set_pkt_list(pkt_list, pkt_list[0].time)
 
-t = Unit()
+t = nv.Unit()
 t.initialize()
 
 print(t.mal[0][0] - pkt_list[0].time)
@@ -22,8 +24,9 @@ print(t.craft)
 
 r = t.rebuild()
 
-for i in r:
-    i.show()
+r[0].show()
+
+print(nv.EPSILON)
 
 # for name, value in cfg.__dict__.items():
 #     print(name, value)

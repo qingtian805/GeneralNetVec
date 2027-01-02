@@ -7,7 +7,7 @@ from scapy.all import PacketList
 from .AfterImageExtractor.FEKitsune import Kitsune
 from .AfterImageExtractor.KitsuneTools import *
 
-from net_vec import Evaluator, Unit, cfg, log
+from net_vec import Evaluator, Unit, cfg, log, EPSILON
 
 def flatten(item:Iterable, ignore_types=(str, bytes)):
     res = []
@@ -53,7 +53,7 @@ class KNnormalizer:
 
                 # 0-1 normalize
                 x = (x - self.norm_min[j]) / (
-                    self.norm_max[j] - self.norm_min[j] + 0.0000000000000001)
+                    self.norm_max[j] - self.norm_min[j] + EPSILON)
 
                 train_feature = np.concatenate((train_feature, x))
 
@@ -79,18 +79,25 @@ class KNnormalizer:
         X = np.array(X)
         # 0-1 normalize
         X[:, self.FM] = (X[:, self.FM] - self.norm_min) / (
-            self.norm_max - self.norm_min + 0.0000000000000001)
+            self.norm_max - self.norm_min + EPSILON)
 
         return X
 
 class KitsuneEval(Evaluator):
+    """ AfterImage 网络流量特征提取器
+
+    在模块中会完成 Kitsune 识别器从流量输入，到输入模型之前的全部步骤，包含：
+
+    1. 使用 scapy 或 tshark 完成流量数据提取
+    2. 输入 AfterImage 中进行提取
+    3. 基于 AfterImage 的输出进行 0-1 归一化
+    """
     def __init__(
             self,
-            model_save_path: str,
-            feature_path: str,
-            fm_grace: int,
-            ad_grace: int,
-            mimic_set: np.ndarray,
+            model_save_path: str = None,
+            train_feature_path: str = None,
+            fm_grace: int = 5000,
+            ad_grace: int = 50000,
             init_pcap_in: str = None,):
 
         """
@@ -100,23 +107,24 @@ class KitsuneEval(Evaluator):
 
         :param model_save_path: Kitsune 模型存储的路径，需要其中包含 Feature Mapper.(附加说明，这个文件一般包含以下内容)：
 
-                                1. 异常门限参数
-                                2. 数据集特征数
-                                3. Feature Mapper 参数
-                                4. 聚合层参数（多个小AE）
-                                5. 输出层参数（大AE）
-                                6. 运行状态（三个参数FM_grace, AD_grace, n_trained）
-        :param feature_path: 训练 Kitusne 的良性流量包，用于模拟在 Kitsune 运行过程中最大最小值的变化
+            1. 异常门限参数
+            2. 数据集特征数
+            3. Feature Mapper 参数
+            4. 聚合层参数（多个小AE）
+            5. 输出层参数（大AE）
+            6. 运行状态（三个参数FM_grace, AD_grace, n_trained）
+
+        :param train_feature_path: 训练 Kitusne 的良性流量包，用于模拟在 Kitsune 运行过程中最大最小值的变化
         :param fm_grace: 训练特征提取器的包数量，用于模拟在 Kitsune 运行过程中最大最小值的变化
         :param ad_grace: 训练入侵检测其的包数量，用于模拟在 Kitsune 运行过程中最大最小值的变化
         :param mimic_set: 被模拟的良性流量特征
         :param init_pcap_in: 预处理流量，用于模拟在特定情况下评价器的运行状态
         """
 
-        super().__init__(mimic_set)
+        super(KitsuneEval, self).__init__()
 
         self.normalizer = KNnormalizer(model_save_path)
-        train_feat = np.load(feature_path)
+        train_feat = np.load(train_feature_path)
         self.normalizer.fit_transform(train_feat[fm_grace:ad_grace])
 
         if init_pcap_in is None:
@@ -160,6 +168,7 @@ class KitsuneEval(Evaluator):
         feature[:, 33:50:4] = 0.
         feature[:, 83:100:4] = 0.
 
+        # 输出归一化
         norm_feature = self.normalizer.transform(feature)
 
         # 计算每个特征与对应目标特征的 l2 距离（范数），取最小值作为评价指标
@@ -174,10 +183,6 @@ class KitsuneEval(Evaluator):
         return (self.feature, self.all_feature)
 
     def forward(self, best_pkt_list: PacketList):
-        """
-        令 Feature Extractor 在 best_pkt_list 上运行，过程不返回结果
-        一般用于准备进行下一组评价
-        """
         # Prepare for next evaluate
         nstat = self.global_FE.FE.nstat
         self.global_FE = Kitsune(best_pkt_list, np.inf, False)
